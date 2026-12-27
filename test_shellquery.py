@@ -8,6 +8,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterator
 from unittest import mock
 
@@ -179,6 +180,26 @@ def test_main() -> None:
         "screw\tyou",
         "中文\t1",
     ]
+
+
+def test_large_file() -> None:
+    """Exercise the on-disk database across many load_rows batches."""
+    size_mib = int(os.environ.get("SHELLQUERY_STRESS_MIB", "1"))
+    assert size_mib > 0
+    # Each line is 1024 bytes, including the tab and newline. Write one
+    # row at a time so the test itself does not buffer the entire input.
+    rows = size_mib * 1024
+    payload = "x" * 1013
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "large.tsv")
+        with open(path, "w", encoding="ascii", newline="\n") as data:
+            for i in range(rows):
+                data.write(f"{i:09d}\t{payload}\n")
+
+        table = shellquery.quote_identifier(path)
+        query = f"SELECT COUNT(*), SUM(c1), SUM(LENGTH(c2)) FROM {table}"
+        output = _run_main_test(["-F", "-d", "\t", query])
+    assert output == f"{rows}\t{rows * (rows - 1) // 2}\t{rows * len(payload)}\n"
 
 
 def test_stdin() -> None:

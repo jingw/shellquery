@@ -118,9 +118,13 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    # Let SQLite create the file. On Windows a NamedTemporaryFile cannot
+    # normally be reopened while its original handle is still open.
     with (
-        tempfile.NamedTemporaryFile() as temp_file,
-        contextlib.closing(sqlite3.connect(temp_file.name)) as connection,
+        tempfile.TemporaryDirectory() as temp_dir,
+        contextlib.closing(
+            sqlite3.connect(os.path.join(temp_dir, "data.db"))
+        ) as connection,
     ):
         results = execute_query(
             connection, args.query, args.delimiter, args.max_columns, args.fixed_string

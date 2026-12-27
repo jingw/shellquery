@@ -74,6 +74,14 @@ Commands::
     pip install -r dev_requirements.txt
     pytest
 
+The large-file test normally uses 1 MiB. To exercise it with 1 GiB::
+
+    SHELLQUERY_STRESS_MIB=1024 pytest -k test_large_file
+
+Allow space in the temporary directory for both the input and the SQLite
+database. The test writes the input a row at a time and checks the row count,
+the sum of the row numbers and the total payload length.
+
 .. |weaselwords| replace:: :sup:`[weasel words]`
 .. _weaselwords: https://en.wikipedia.org/wiki/Wikipedia:Manual_of_Style/Words_to_watch#Unsupported_attributions
 
